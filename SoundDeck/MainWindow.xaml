@@ -1,0 +1,142 @@
+<Window x:Class="SoundDeck.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="SoundDeck" Width="900" Height="660"
+        MinWidth="720" MinHeight="520" Background="#F4F5F7" FontFamily="Segoe UI" FontSize="14" AllowDrop="True"
+        Drop="Window_Drop" DragOver="Window_DragOver" Closing="Window_Closing">
+  <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="Vis"/>
+    <Style x:Key="Card" TargetType="Border">
+      <Setter Property="Background" Value="White"/><Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Padding" Value="16"/><Setter Property="Margin" Value="0,0,0,12"/>
+    </Style>
+    <Style x:Key="Head" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="16"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,10"/>
+    </Style>
+    <Style x:Key="Label" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="#4B5563"/><Setter Property="Margin" Value="0,10,0,4"/>
+    </Style>
+    <Style TargetType="Button"><Setter Property="Padding" Value="12,6"/></Style>
+    <Style TargetType="Slider"><Setter Property="Maximum" Value="1"/><Setter Property="IsMoveToPointEnabled" Value="True"/></Style>
+    <Style TargetType="ProgressBar">
+      <Setter Property="Maximum" Value="1"/><Setter Property="Height" Value="8"/>
+      <Setter Property="Foreground" Value="#15803D"/><Setter Property="Background" Value="#E5E7EB"/><Setter Property="BorderThickness" Value="0"/>
+    </Style>
+  </Window.Resources>
+  <DockPanel Margin="16">
+    <Border x:Name="CablePanel" DockPanel.Dock="Top" Style="{StaticResource Card}" Background="#FEF3C7" Visibility="Collapsed">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Click="GetCable_Click">Get VB-CABLE</Button>
+        <TextBlock TextWrapping="Wrap"><Bold>VB-CABLE isn't installed, so other apps can't hear SoundDeck yet.</Bold><LineBreak/>Download it, extract the zip, run VBCABLE_Setup_x64.exe as administrator, then restart your PC.</TextBlock>
+      </DockPanel>
+    </Border>
+    <Border x:Name="ProblemPanel" DockPanel.Dock="Top" Style="{StaticResource Card}" Background="#FEE2E2" Visibility="Collapsed">
+      <TextBlock x:Name="ProblemText" TextWrapping="Wrap"/>
+    </Border>
+    <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="300"/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+          <Border Style="{StaticResource Card}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource Head}">Microphone</TextBlock>
+              <ComboBox x:Name="MicBox" AutomationProperties.Name="Microphone" SelectionChanged="MicBox_SelectionChanged"/>
+              <TextBlock Style="{StaticResource Label}">Volume</TextBlock>
+              <Slider x:Name="MicVolume" Maximum="2" AutomationProperties.Name="Microphone volume" ValueChanged="Mix_Changed"/>
+              <ProgressBar x:Name="MicMeter" Margin="0,8,0,10" AutomationProperties.Name="Microphone level"/>
+              <CheckBox x:Name="MicMute" Click="Mix_Changed">Mute microphone</CheckBox>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource Head}">Your headset</TextBlock>
+              <ComboBox x:Name="HeadBox" AutomationProperties.Name="Headset" SelectionChanged="HeadBox_SelectionChanged"/>
+              <CheckBox x:Name="MonitorOn" Margin="0,12,0,0" Click="Mix_Changed">Hear sounds and apps</CheckBox>
+              <TextBlock Style="{StaticResource Label}">Volume</TextBlock>
+              <Slider x:Name="MonitorVolume" AutomationProperties.Name="Headset volume" ValueChanged="Mix_Changed"/>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource Head}">What others hear</TextBlock>
+              <ProgressBar x:Name="CableMeter" AutomationProperties.Name="Level sent by SoundDeck"/>
+              <TextBlock TextWrapping="Wrap" Foreground="#4B5563" Margin="0,10,0,0">Your mic and sounds. In Discord or your game, choose <Bold>CABLE Output</Bold> as the microphone.</TextBlock>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+      <Grid Grid.Column="2">
+        <Grid.RowDefinitions><RowDefinition Height="3*"/><RowDefinition Height="2*"/></Grid.RowDefinitions>
+        <Border Style="{StaticResource Card}">
+          <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+              <Button DockPanel.Dock="Right" Click="AddClips_Click">Add sounds</Button>
+              <Button DockPanel.Dock="Right" Margin="0,0,8,0" Click="StopAll_Click">Stop all</Button>
+              <TextBlock Style="{StaticResource Head}" Margin="0" VerticalAlignment="Center">Soundboard</TextBlock>
+            </DockPanel>
+            <Grid>
+              <TextBlock x:Name="NoClips" Foreground="#4B5563" HorizontalAlignment="Center" VerticalAlignment="Center">Drop audio files here, or use Add sounds.</TextBlock>
+              <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="ClipList">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <StackPanel Width="160" Margin="0,0,10,12">
+                        <Grid>
+                          <Button Height="64" Padding="8,4" Click="Clip_Click" ToolTip="{Binding Name}">
+                            <Button.ContextMenu><ContextMenu>
+                              <MenuItem Header="Rename" Click="Rename_Click"/><MenuItem Header="Remove" Click="Remove_Click"/>
+                            </ContextMenu></Button.ContextMenu>
+                            <StackPanel>
+                              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextAlignment="Center"/>
+                              <TextBlock Text="{Binding Status}" FontSize="12" Foreground="#4B5563" TextAlignment="Center"/>
+                            </StackPanel>
+                          </Button>
+                          <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}" VerticalContentAlignment="Center" Padding="6"
+                                   Visibility="{Binding Editing, Converter={StaticResource Vis}}" IsVisibleChanged="Edit_Shown"
+                                   LostFocus="Edit_Done" KeyDown="Edit_KeyDown" AutomationProperties.Name="Sound name"/>
+                        </Grid>
+                        <DockPanel Margin="0,4,0,0">
+                          <Button DockPanel.Dock="Right" Padding="8,0" Click="More_Click" AutomationProperties.Name="More options" ToolTip="Rename or remove">⋯</Button>
+                          <Slider Value="{Binding Volume}" VerticalAlignment="Center" Margin="0,0,6,0" AutomationProperties.Name="Sound volume"/>
+                        </DockPanel>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Grid>
+          </DockPanel>
+        </Border>
+        <Border Grid.Row="1" Style="{StaticResource Card}">
+          <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+              <Button DockPanel.Dock="Right" Click="VolumeMixer_Click">Choose apps in Windows</Button>
+              <TextBlock Style="{StaticResource Head}" Margin="0" VerticalAlignment="Center">Apps playing through your mic</TextBlock>
+            </DockPanel>
+            <Grid>
+              <TextBlock x:Name="NoApps" Foreground="#4B5563" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center">Set an app's output device to CABLE Input and play something. It will show up here.</TextBlock>
+              <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="AppList">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <StackPanel Margin="0,0,0,8">
+                        <DockPanel>
+                          <Slider DockPanel.Dock="Right" Width="180" Value="{Binding Volume}" AutomationProperties.Name="{Binding Name}"/>
+                          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                        <TextBlock Text="{Binding Error}" FontSize="12" Foreground="#B91C1C" TextWrapping="Wrap">
+                          <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+                            <DataTrigger Binding="{Binding Error}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                          </Style.Triggers></Style></TextBlock.Style>
+                        </TextBlock>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Grid>
+          </DockPanel>
+        </Border>
+      </Grid>
+    </Grid>
+  </DockPanel>
+</Window>

@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+*.user
+
+# Built program (see README) and VB-Audio's installer, which has its own licence
+/App/
+/VB-CABLE/
+
+.claude/settings.local.json
